@@ -9,6 +9,7 @@ mod inbox;
 
 pub use actor::Actor;
 pub use ask::answer::Answer;
+pub use ask::backstage::QuestionBackstage;
 pub use ask::question::Question;
 pub use backstage::Backstage;
 pub use inbox::Inbox;

@@ -8,7 +8,7 @@ use crate::{
 };
 
 pub mod answer;
-mod backstage;
+pub mod backstage;
 pub mod question;
 
 /// This can only mean that the channel was closed
