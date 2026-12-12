@@ -6,6 +6,7 @@ mod actor;
 mod ask;
 mod backstage;
 mod inbox;
+mod play;
 
 pub use actor::Actor;
 pub use ask::answer::Answer;
@@ -13,6 +14,8 @@ pub use ask::backstage::QuestionBackstage;
 pub use ask::question::Question;
 pub use backstage::Backstage;
 pub use inbox::Inbox;
+pub use play::Context;
+pub use play::Play;
 
 #[cfg(feature = "macros")]
 pub use hupokrites_macros::*;
