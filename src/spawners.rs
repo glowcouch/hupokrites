@@ -1,6 +1,7 @@
 /// Usage:
 /// ```rust
 /// let first_actor = spawn_emb!(MyActor::new(some_state), MyActor, Msg);
+/// let second_actor = spawn_emb!(MyActor::new(some_state), MyActor, Msg, capacity = 100);
 /// for _ in 0..5 {
 ///     let _ = spawn_emb!(MyActor::new(some_state), MyActor, Msg, spawner = my_spawner, pool_size=5);
 /// }
@@ -17,33 +18,45 @@
 #[cfg(any(feature = "embassy", test))]
 #[macro_export]
 macro_rules! spawn_emb {
-    (task: $type:ty, $message:ty $(, pool_size = $n:expr)?) => {
-        #[::embassy_executor::task($(pool_size = $n)?)]
-        async fn spawn_actor(play: $type, inbox: $crate::Inbox<$message>, ctx: $crate::Context<$message>) {
-            $crate::Play::run(play, inbox, ctx).await
-        }
-    };
-    ($play:expr, $type:ty, $message:ty $(, pool_size = $n:expr)?) => {{
+    // Internal: the only arm that does real work. Spawner is a plain expr here.
+    (@run $play:expr, $type:ty, $message:ty, $spawner:expr $(, capacity = $cap:expr)? $(, pool_size = $n:expr)?) => {{
         $crate::spawn_emb!(task: $type, $message $(, pool_size = $n)?);
 
-        let (actor, inbox) = $crate::Backstage::new().mount();
-        let ctx = $crate::Context::new(actor.clone());
-
-        let spawner = embassy_executor::Spawner::for_current_executor().await;
-        spawner.spawn(spawn_actor($play, inbox, ctx).unwrap());
-
-        actor
-    }};
-    ($play:expr, $type:ty, $message:ty, spawner = $spawner:expr $(, pool_size = $n:expr)?) => {{
-        $crate::spawn_emb!(task: $type, $message $(, pool_size = $n)?);
-
-        let (actor, inbox) = $crate::Backstage::new().mount();
+        let (actor, inbox) = $crate::spawn_emb!(@backstage $($cap)?).mount();
         let ctx = $crate::Context::new(actor.clone());
 
         $spawner.spawn(spawn_actor($play, inbox, ctx).unwrap());
 
         actor
     }};
+
+    (@backstage) => {
+        $crate::Backstage::new()
+    };
+    (@backstage $cap:expr) => {
+        $crate::Backstage::new_with_capacity($cap)
+    };
+
+    (task: $type:ty, $message:ty $(, pool_size = $n:expr)?) => {
+        #[::embassy_executor::task($(pool_size = $n)?)]
+        async fn spawn_actor(play: $type, inbox: $crate::Inbox<$message>, ctx: $crate::Context<$message>) {
+            $crate::Play::run(play, inbox, ctx).await
+        }
+    };
+
+    // Explicit spawner.
+    ($play:expr, $type:ty, $message:ty, spawner = $spawner:expr $(, $($rest:tt)*)?) => {
+        $crate::spawn_emb!(@run $play, $type, $message, $spawner $(, $($rest)*)?)
+    };
+
+    // No spawner: use the current executor's.
+    ($play:expr, $type:ty, $message:ty $(, $($rest:tt)*)?) => {
+        $crate::spawn_emb!(
+            @run $play, $type, $message,
+            ::embassy_executor::Spawner::for_current_executor().await
+            $(, $($rest)*)?
+        )
+    };
 }
 
 #[cfg(test)]
@@ -86,7 +99,14 @@ mod test {
         static EXECUTOR: StaticCell<Executor> = StaticCell::new();
         let executor = EXECUTOR.init(Executor::new());
         executor.run(|spawner| {
-            let actor = spawn_emb!(Bernhardt { counter: 3 }, Bernhardt, Msg, spawner = spawner);
+            let actor = spawn_emb!(
+                Bernhardt { counter: 3 },
+                Bernhardt,
+                Msg,
+                spawner = spawner,
+                capacity = 2,  // just to test the macro
+                pool_size = 2  // just to test the macro
+            );
 
             #[embassy_executor::task]
             async fn send_msg(actor: Actor<Msg>) {
