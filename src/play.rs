@@ -4,6 +4,12 @@ pub struct Context<M: Message> {
     pub myself: Actor<M>,
 }
 
+impl<M: Message> Context<M> {
+    pub fn new(myself: Actor<M>) -> Self {
+        Self { myself }
+    }
+}
+
 pub trait Play: Sized {
     type Msg: Message;
 

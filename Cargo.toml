@@ -10,7 +10,13 @@ hupokrites-macros = { path = "./hupokrites-macros", optional = true }
 
 [dev-dependencies]
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }
+embassy-executor = { version = "0.10.0", features = [
+  "platform-std",
+  "executor-thread",
+] }
+static_cell = "2.1.1"
 
 [features]
 default = ["macros"]
 macros = ["dep:hupokrites-macros"]
+embassy = []

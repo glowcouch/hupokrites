@@ -7,6 +7,7 @@ mod ask;
 mod backstage;
 mod inbox;
 mod play;
+mod spawners;
 
 pub use actor::Actor;
 pub use ask::answer::Answer;
