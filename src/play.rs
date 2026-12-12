@@ -13,8 +13,10 @@ impl<M: Message> Context<M> {
 pub trait Play: Sized {
     type Msg: Message;
 
+    #[allow(async_fn_in_trait)]
     async fn handle(self, msg: Self::Msg, ctx: &Context<Self::Msg>) -> Self;
 
+    #[allow(async_fn_in_trait)]
     async fn run(mut self, inbox: Inbox<Self::Msg>, ctx: Context<Self::Msg>) -> () {
         loop {
             self = match inbox.receive().await {
