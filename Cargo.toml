@@ -6,6 +6,11 @@ edition = "2024"
 [dependencies]
 thingbuf = { version = "0.1.6", default-features = false, features = ["alloc"] }
 thiserror = { version = "2.0.21", default-features = false }
+hupokrites-macros = { path = "./hupokrites-macros", optional = true }
 
 [dev-dependencies]
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }
+
+[features]
+default = ["macros"]
+macros = ["dep:hupokrites-macros"]

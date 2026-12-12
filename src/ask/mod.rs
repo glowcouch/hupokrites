@@ -21,26 +21,6 @@ pub enum AskError {
 }
 
 impl<M: Message> Actor<M> {
-    // TODO: vibe code a derive macro to automatically implement complex constructors so you can do
-    // something like this:
-    // ```rust
-    // #[derive(Default, Clone, Question)]
-    // enum Msg {
-    //   #[question]
-    //   GetCat(Question<String>, usize),
-    // }
-    //
-    // actor.ask(Msg::get_cat(index))
-    //
-    // // example macro expansion
-    // impl Msg {
-    //     fn get_cat(index: usize) -> impl FnOnce(Question<String>) -> Msg {
-    //         move |q| Msg::GetCat(q, index)
-    //     }
-    // }
-    // ```
-    //
-    // where get_cat returns a function
     pub async fn ask<A: Message>(
         &self,
         make_message: impl FnOnce(Question<A>) -> M,
@@ -54,13 +34,12 @@ impl<M: Message> Actor<M> {
 
 #[cfg(test)]
 mod test {
-    use alloc::string::{String, ToString};
-
     use crate::{Question, backstage::Backstage};
 
-    #[derive(Default, Clone)]
+    #[derive(Default, Clone, Question)]
     enum Msg {
-        GetCat(Question<String>),
+        #[question]
+        GetCat(Question<&'static str>, usize),
         #[default]
         Noop,
     }
@@ -71,15 +50,17 @@ mod test {
 
         let ask = tokio::spawn(async move {
             actor
-                .ask(Msg::GetCat)
+                .ask(Msg::get_cat(2))
                 .await
                 .expect("failed to ask question")
         });
 
         let answer = tokio::spawn(async move {
+            let cats = alloc::vec!["puppycat", "lucky", "pocket"];
+
             match inbox.receive().await.expect("failed to receive") {
-                Msg::GetCat(question) => question
-                    .respond("puppycat".to_string())
+                Msg::GetCat(question, index) => question
+                    .respond(cats[index])
                     .await
                     .expect("failed to respond"),
                 Msg::Noop => {}
