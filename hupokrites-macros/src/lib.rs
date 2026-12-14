@@ -106,6 +106,7 @@ fn ctor(variant: &Variant) -> syn::Result<TokenStream2> {
     };
 
     Ok(quote! {
+        /// Shorthand constructor.
         #[allow(clippy::too_many_arguments)]
         pub fn #fn_name(#(#params),*) -> impl ::core::ops::FnOnce(#question_ty) -> Self {
             move |#q_ident| #construct
