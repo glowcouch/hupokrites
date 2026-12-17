@@ -27,6 +27,9 @@ pub trait Play: Sized {
     }
 }
 
+/// The actor of a play implementation
+pub type ActorOf<P> = Actor<<P as Play>::Msg>;
+
 #[cfg(test)]
 mod test {
     use crate::{Question, play::Play};

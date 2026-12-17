@@ -15,6 +15,7 @@ pub use ask::backstage::QuestionBackstage;
 pub use ask::question::Question;
 pub use backstage::Backstage;
 pub use inbox::Inbox;
+pub use play::ActorOf;
 pub use play::Context;
 pub use play::Play;
 
