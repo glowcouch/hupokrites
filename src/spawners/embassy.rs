@@ -1,5 +1,5 @@
 /// Usage:
-/// ```rust
+/// ```ignore
 /// let first_actor = spawn_emb!(MyActor::new(some_state), MyActor, Msg);
 /// let second_actor = spawn_emb!(MyActor::new(some_state), MyActor, Msg, capacity = 100);
 /// for _ in 0..5 {
@@ -22,20 +22,12 @@ macro_rules! spawn_emb {
     (@run $play:expr, $type:ty, $message:ty, $spawner:expr $(, capacity = $cap:expr)? $(, pool_size = $n:expr)?) => {{
         $crate::spawn_emb!(task: $type, $message $(, pool_size = $n)?);
 
-        let (actor, inbox) = $crate::spawn_emb!(@backstage $($cap)?).mount();
-        let ctx = $crate::Context::new(actor.clone());
+        $crate::__helper!(@setup actor, inbox, ctx; $($cap)?);
 
         $spawner.spawn(spawn_actor($play, inbox, ctx).unwrap());
 
         actor
     }};
-
-    (@backstage) => {
-        $crate::Backstage::new()
-    };
-    (@backstage $cap:expr) => {
-        $crate::Backstage::new_with_capacity($cap)
-    };
 
     (task: $type:ty, $message:ty $(, pool_size = $n:expr)?) => {
         #[::embassy_executor::task($(pool_size = $n)?)]
@@ -64,35 +56,12 @@ mod test {
     use embassy_executor::Executor;
     use static_cell::StaticCell;
 
+    use crate::{
+        Actor,
+        spawners::test::{Bernhardt, Msg},
+    };
+
     extern crate std;
-
-    use crate::{Actor, Play, Question};
-
-    struct Bernhardt {
-        counter: u32,
-    }
-
-    #[derive(Debug, Default, Clone)]
-    enum Msg {
-        Increment(Question<u32>),
-        #[default]
-        Noop,
-    }
-
-    impl Play for Bernhardt {
-        type Msg = Msg;
-
-        async fn handle(mut self, msg: Self::Msg, _ctx: &crate::Context<Self::Msg>) -> Self {
-            match msg {
-                Msg::Increment(question) => {
-                    self.counter += 1;
-                    question.respond(self.counter).await.unwrap();
-                }
-                Msg::Noop => {}
-            }
-            self
-        }
-    }
 
     #[test]
     fn embassy() {

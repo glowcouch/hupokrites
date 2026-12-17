@@ -20,3 +20,4 @@ static_cell = "2.1.1"
 default = ["macros"]
 macros = ["dep:hupokrites-macros"]
 embassy = []
+tokio = []
